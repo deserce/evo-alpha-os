@@ -49,6 +49,7 @@ import { StockResearchPanel } from '@/components/research/StockResearchPanel';
 import WatchRuleScannerPanel from '@/components/stock/WatchRuleScannerPanel';
 import { setupPathCode } from '@/components/stock/watchRulePresentation';
 import { nextStockIndex } from '@/components/stock/stockTableNavigation';
+import { chanlunLabLink } from '@/lib/chanlunLabLink';
 import {
   ProgressLine,
   Row,
@@ -1503,6 +1504,17 @@ export function StockDetailPanel({
   sidebarScopeKey?: string;
 }) {
   const originPath = usePathname();
+  const configuredChanlunLab = process.env.NEXT_PUBLIC_CHANLUN_LAB_URL;
+  const labIdentity = useQuery({
+    queryKey: ['navigation-identity'],
+    queryFn: async () => {
+      const response = await fetch('/api/v1/users/me', { cache: 'no-store' });
+      return response.ok ? await response.json() as { id: number; role: string } : null;
+    },
+    enabled: Boolean(configuredChanlunLab),
+    retry: false,
+  });
+  const labHref = chanlunLabLink(configuredChanlunLab, symbol, labIdentity.data?.role === 'admin');
   const sidebarUi = useGlobalStore((state) => state.stockSidebarUi);
   const setSidebarUi = useGlobalStore((state) => state.setStockSidebarUi);
   const infoPanelHidden = sidebarUi.infoHidden;
@@ -1586,6 +1598,20 @@ export function StockDetailPanel({
               <ExternalLink size={12} />
               <span>个股详情</span>
             </Link>
+          )}
+          {labHref && (
+            <a
+              href={labHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              referrerPolicy="no-referrer"
+              className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border-primary bg-bg-primary px-2 text-[11px] font-black text-text-secondary transition-colors hover:border-brand-blue/60 hover:text-brand-blue-light"
+              title="独立缠论实验室（仅传股票代码，按最新收盘日独立计算）"
+              aria-label="打开独立缠论实验室"
+            >
+              <ExternalLink size={12} />
+              <span>缠论实验室</span>
+            </a>
           )}
           <StockPoolAddMenu symbol={symbol} />
           {[lifecycle.market_state, lifecycle.industry_state, lifecycle.structure_state].map((item, index) => (
